@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>妙麗年齡計算機</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f0f4f8; padding: 20px; }
+    .container { max-width: 400px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    label, button { display: block; width: 100%; margin-top: 10px; }
+    input[type=date] { width: 100%; padding: 8px; box-sizing: border-box; }
+    button { padding: 10px; background: #4a90e2; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #357ab8; }
+    #result { margin-top: 15px; padding: 10px; background: #eef6ff; border-radius: 4px; min-height: 40px; }
+    .error { color: red; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>妙麗年齡計算機</h2>
+    <label>
+      妙麗的出生日期：
+      <input type="date" id="birthdate">
+    </label>
+    <button id="calc">開始計算</button>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    function calcDogEquivalent(humanYears) {
+      // 簡易方法: 第一、人年 → 狗年 (反向) (假設你想從「人年」轉「狗年」)
+      // 假設第一年 ≈15 人年，第二年 ≈9 人年，之後每年 ≈5 人年
+      if (humanYears <= 15) {
+        return 1;
+      } else if (humanYears <= 24) {
+        return 2;
+      } else {
+        return 2 + Math.floor((humanYears - 24) / 5);
+      }
+    }
+
+    function calcHumanEquivalent(dogYears) {
+      // 用科學公式 (natural log) 將狗年轉成人類等效年齡
+      if (dogYears <= 0) return null;
+      return 16 * Math.log(dogYears) + 31;
+    }
+
+    document.getElementById('calc').addEventListener('click', () => {
+      const birth = document.getElementById('birthdate').value;
+      const resultDiv = document.getElementById('result');
+      resultDiv.classList.remove('error');
+      resultDiv.textContent = '';
+
+      if (!birth) {
+        resultDiv.classList.add('error');
+        resultDiv.textContent = '請選擇出生日期。';
+        return;
+      }
+
+      const birthDate = new Date(birth);
+      const now = new Date();
+      const diff = now - birthDate;
+      if (diff < 0) {
+        resultDiv.classList.add('error');
+        resultDiv.textContent = '出生日期不能晚於今天！';
+        return;
+      }
+
+      const ageYears = diff / (1000*60*60*24*365.25);
+      const humanYears = ageYears.toFixed(2);
+      // 轉成狗年 (簡易反算)
+      const dogYears = calcDogEquivalent(ageYears);
+
+      // 計算狗 → 人 等效年齡 (科學公式)
+      const humanEq = calcHumanEquivalent(dogYears);
+      const humanEqRounded = humanEq ? humanEq.toFixed(1) : '—';
+
+      const resText = `妙麗現在大約 ${humanYears} 人類年。` +
+        `\n (依簡易換算 → 約等於 ${dogYears} 狗年)` +
+        `\n 若那隻狗是 ${dogYears} 歲，則以 DNA 甲基化公式換算 ≒ ${humanEqRounded} 人類等效年齡。`;
+
+      resultDiv.textContent = resText;
+
+      // 存到 localStorage
+      localStorage.setItem('lastCalc', JSON.stringify({
+        birthdate: birth,
+        humanYears: humanYears,
+        dogYears: dogYears,
+        humanEquivalent: humanEqRounded,
+        timestamp: new Date().toISOString()
+      }));
+    });
+
+    // 若 localStorage 有資料，自動讀出顯示
+    window.addEventListener('load', () => {
+      const last = localStorage.getItem('lastCalc');
+      if (last) {
+        const obj = JSON.parse(last);
+        document.getElementById('birthdate').value = obj.birthdate;
+        document.getElementById('result').textContent =
+          `上次計算：\n出生日期 ${obj.birthdate}\n` +
+          `人類年：${obj.humanYears}，狗年 (簡易)：${obj.dogYears}，` +
+          `狗年換算人類等效年：${obj.humanEquivalent}`;
+      }
+    });
+  </script>
+</body>
+</html>
